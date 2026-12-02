@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Testador de API</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background-color: #1e1e2e;
+      color: #cdd6f4;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      color: #89b4fa;
+    }
+    .request-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    select, input, button, textarea {
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #45475a;
+      background-color: #313244;
+      color: #cdd6f4;
+      font-size: 1rem;
+    }
+    select {
+      font-weight: bold;
+      cursor: pointer;
+    }
+    input {
+      flex: 1;
+    }
+    button {
+      background-color: #89b4fa;
+      color: #11111b;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      padding: 10px 20px;
+      transition: background 0.2s;
+    }
+    button:hover {
+      background-color: #74c7ec;
+    }
+    .section-title {
+      font-size: 0.9rem;
+      margin: 15px 0 5px;
+      color: #a6adc8;
+    }
+    textarea {
+      width: 100%;
+      height: 120px;
+      font-family: 'Courier New', Courier, monospace;
+      resize: vertical;
+    }
+    .response-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 25px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #45475a;
+    }
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      background-color: #45475a;
+    }
+    .status-ok { background-color: #a6e3a1; color: #11111b; }
+    .status-err { background-color: #f38ba8; color: #11111b; }
+    pre {
+      background-color: #181825;
+      padding: 15px;
+      border-radius: 6px;
+      border: 1px solid #313244;
+      overflow-x: auto;
+      min-height: 150px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🚀 Mini Testador de API</h1>
+
+  <!-- Barra de Método e URL -->
+  <div class="request-bar">
+    <select id="method">
+      <option value="GET">GET</option>
+      <option value="POST">POST</option>
+      <option value="PUT">PUT</option>
+      <option value="DELETE">DELETE</option>
+    </select>
+    <input type="text" id="url" placeholder="Cole a URL da API aqui..." value="https://jsonplaceholder.typicode.com/posts/1">
+    <button onclick="sendRequest()">Enviar</button>
+  </div>
+
+  <!-- Corpo da Requisição (JSON) -->
+  <div class="section-title">Body (JSON - usado em POST / PUT):</div>
+  <textarea id="body" placeholder='{"titulo": "Teste", "valor": 123}'></textarea>
+
+  <!-- Área de Resposta -->
+  <div class="response-header">
+    <span>Resposta:</span>
+    <span id="status" class="status-badge">Aguardando...</span>
+  </div>
+  <pre id="response">Clique em "Enviar" para testar a requisição.</pre>
+
+  <script>
+    async function sendRequest() {
+      const method = document.getElementById('method').value;
+      const url = document.getElementById('url').value.trim();
+      const bodyText = document.getElementById('body').value.trim();
+      const statusEl = document.getElementById('status');
+      const responseEl = document.getElementById('response');
+
+      if (!url) {
+        alert('Por favor, insira uma URL.');
+        return;
+      }
+
+      // Reset visual
+      statusEl.textContent = 'Carregando...';
+      statusEl.className = 'status-badge';
+      responseEl.textContent = '';
+
+      const options = {
+        method: method,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      };
+
+      // Adiciona o body apenas se não for GET ou DELETE e houver conteúdo
+      if (method !== 'GET' && method !== 'DELETE' && bodyText) {
+        try {
+          JSON.parse(bodyText); // Valida se o JSON está escrito corretamente
+          options.body = bodyText;
+        } catch (e) {
+          statusEl.textContent = 'Erro no JSON';
+          statusEl.classList.add('status-err');
+          responseEl.textContent = 'O texto inserido no Body não é um JSON válido:\n' + e.message;
+          return;
+        }
+      }
+
+      try {
+        const response = await fetch(url, options);
+        
+        // Atualiza o badge de Status HTTP
+        statusEl.textContent = `${response.status} ${response.statusText}`;
+        statusEl.classList.add(response.ok ? 'status-ok' : 'status-err');
+
+        // Tenta formatar a resposta como JSON, senão exibe como texto puro
+        const textData = await response.text();
+        try {
+          const jsonData = JSON.parse(textData);
+          responseEl.textContent = JSON.stringify(jsonData, null, 2);
+        } catch {
+          responseEl.textContent = textData || '(Resposta vazia)';
+        }
+
+      } catch (error) {
+        statusEl.textContent = 'Erro de Rede / CORS';
+        statusEl.classList.add('status-err');
+        responseEl.textContent = 'Falha ao conectar com a API:\n' + error.message;
+      }
+    }
+  </script>
+
+</body>
+</html>
